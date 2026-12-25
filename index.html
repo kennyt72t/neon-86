@@ -175,10 +175,10 @@ function drawNeonCoupe(x,ang,br,frontView=false){
  for(const u of [-.29,.29])block(u-.028,u+.028,.12,.278,.075,.145);
  block(-.46,.46,.265,.302,.025,.19);
  for(const u of [-.47,.44])block(u,u+.03,.242,.34,.015,.21);
- const rect=(l,r,b,h,z,c)=>add([[l,b,z],[r,b,z],[r,h,z],[l,h,z]],c);
+ const rect=(l,r,b,h,z,c,d)=>add([[l,b,z],[r,b,z],[r,h,z],[l,h,z]],c,d);
  // Rear bumper, working brake lamps, gold racing accents and original plate.
  rect(-.40,.40,-.055,.060,-.004,'#10263e');
- rect(-.38,-.13,-.012,.040,-.008,br?'#fff1e8':'#ff304b');rect(.13,.38,-.012,.040,-.008,br?'#fff1e8':'#ff304b');
+ rect(-.38,-.13,-.012,.040,-.008,br?'#fff1e8':'#ff304b',-.004*cs-.001);rect(.13,.38,-.012,.040,-.008,br?'#fff1e8':'#ff304b',-.004*cs-.001);
  rect(-.41,-.29,-.095,-.060,-.007,'#ffba20');rect(.29,.41,-.095,-.060,-.007,'#ffba20');
  rect(-.095,.095,-.115,-.040,-.010,'#ffdf00');
  // Low front intake, yellow fog lights and swept cream headlamps.
@@ -191,10 +191,27 @@ function drawNeonCoupe(x,ang,br,frontView=false){
  faces.sort((a,b)=>b.d-a.d);for(const f of faces){x.beginPath();f.v.forEach((q,i)=>{let p=P(...q);i?x.lineTo(...p):x.moveTo(...p)});x.closePath();x.fillStyle=f.c;x.fill();x.strokeStyle=f.c;x.lineWidth=.0018;x.stroke();}
  if(!frontView){x.save();const plateOrigin=P(-.095,-.040,-.011);x.transform(cs,sn*.28,0,1,plateOrigin[0],plateOrigin[1]);if(plateImage.complete&&plateImage.naturalWidth)x.drawImage(plateImage,0,0,.19,.075);else{x.fillStyle='#20152b';x.font='bold .033px Arial';x.textAlign='center';x.fillText('Nocturnal',.095,.055,.18);}x.restore();}
 }
+// Rasterize the rigid mesh only when the view changes. Fixed opposing views
+// are cached individually; the chase view retains just its most recent frame.
+const coupeTrafficCache=new Map();
+let coupeChaseCache=null;
+function coupeFrame(ang,br,frontView){
+ const surface=document.createElement('canvas');surface.width=832;surface.height=576;
+ const g=surface.getContext('2d');g.translate(416,400);g.scale(400,400);
+ drawNeonCoupe(g,ang,br,frontView);
+ return surface;
+}
 function drawTrafficCar(c,xx,yy,size){
- x.save();x.translate(xx,yy);x.scale(size,size);
- drawNeonCoupe(x,Math.PI+(c.kind-1)*.12,false,true);
- x.restore();
+ if(!coupeTrafficCache.has(c.kind))coupeTrafficCache.set(c.kind,coupeFrame(Math.PI+(c.kind-1)*.12,false,true));
+ x.drawImage(coupeTrafficCache.get(c.kind),xx-size*1.04,yy-size,2.08*size,1.44*size);
+}
+function drawChaseCoupe(x,ang,br){
+ // Quantize at sub-pixel angular increments; the wheel and body remain rigid.
+ const a=Math.round(ang*400)/400,braking=!!br,plateReady=!!(plateImage.complete&&plateImage.naturalWidth);
+ if(!coupeChaseCache||coupeChaseCache.a!==a||coupeChaseCache.braking!==braking||coupeChaseCache.plateReady!==plateReady){
+   coupeChaseCache={a,braking,plateReady,img:coupeFrame(a,braking,false)};
+ }
+ x.drawImage(coupeChaseCache.img,-1.04,-1,2.08,1.44);
 }
 
 function draw(dt,t){
@@ -276,7 +293,7 @@ function draw(dt,t){
 
  // Mid-height chase camera: rear of the reference-inspired coupe.
  x.save();x.translate(W*.5+pan,H*.83);const car=Math.min(W*.32,H*.48);x.scale(car,car);
- drawNeonCoupe(x,-yaw*.82,br);
+ drawChaseCoupe(x,-yaw*.82,br);
  x.restore();
  if(finished&&coast>1.4){const size=Math.min(H*.29,W*.18);for(let i=0;i<4;i++){x.save();x.translate(W*(.13+i*.245),H*.91);x.scale(size,size);celebrant(x,t,i);x.restore();}}
  x.restore();x=screen;x.imageSmoothingEnabled=true;x.drawImage(scene,0,0,W,H);
