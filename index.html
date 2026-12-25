@@ -58,7 +58,7 @@ function restart(){honk(false);resetTraffic();burnoutSound(false);brakeHeld=fals
 document.getElementById('raceAgain').addEventListener('click',restart);
 
 const MAX=540,ACC=210,BRAKE=270,DRAG=55;
-const BOOST_MAX=MAX*1.4,BOOST_ACCEL=2.8,NITRO_DRAIN=.125,NITRO_REFILL=.08;
+const BOOST_MAX=MAX*2,BOOST_ACCEL=4.2,NITRO_DRAIN=.125,NITRO_REFILL=.08;
 let nitro=1,nitroActive=false,nitroEmpty=false;
 const nitroHud=document.getElementById('nitroHud'),nitroLiquid=document.getElementById('nitroLiquid'),nitroPercent=document.getElementById('nitroPercent'),nitroState=document.getElementById('nitroState');
 function stepNitro(dt,held,allowed){
