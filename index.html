@@ -125,6 +125,79 @@ function resetTraffic(){palmHits.clear();crashHold=0;let d=850;traffic=Array.fro
 resetTraffic();
 // Reference-inspired blue and gold race coupe. The same rigid mesh is used from
 // the chase camera and the opposing traffic camera; collision sizes are unchanged.
+function drawRoadster(x,ang,br,frontView=false){
+ const sn=Math.sin(ang),cs=Math.cos(ang),origin=frontView?1.23:0;
+ const P=(u,h,z)=>[u*cs+(z-origin)*sn,-h-(z-origin)*cs*.28+u*sn*.28];
+ const faces=[];
+ function add(v,c,d){faces.push({v,c,d:d??v.reduce((a,q)=>a+q[2]*cs-q[0]*sn,0)/v.length});}
+ function ring(z,w,h,b){const mid=(h+b)/2,ry=(h-b)/2;return Array.from({length:24},(_,j)=>{const t=j*Math.PI/12;return [w*Math.sign(Math.cos(t))*Math.pow(Math.abs(Math.cos(t)),.48),mid+ry*Math.sign(Math.sin(t))*Math.pow(Math.abs(Math.sin(t)),.65),z];});}
+ const rings=[ring(0,.43,.095,-.10),ring(.035,.47,.125,-.12),ring(.10,.49,.15,-.12),ring(.22,.49,.16,-.115),ring(.35,.47,.16,-.10),ring(.60,.45,.15,-.10),ring(.83,.43,.12,-.10),ring(1.05,.39,.075,-.085),ring(1.15,.36,.055,-.07),ring(1.23,.30,.025,-.045)];
+ x.fillStyle='#090510aa';x.beginPath();x.ellipse(frontView?0:sn*.35,.19,.57,.10,0,0,Math.PI*2);x.fill();
+ // Dark rubber, alloy rim, five sculpted spokes and center cap on the outside of each tire.
+ for(const u of [-.40,.40])for(const z of [.30,.91]){
+   const front=z>.5,radius=front?.105:.13,halfWidth=front?.055:.075,hub=-.175+radius,side=Math.sign(u);
+   const circle=(ax,r,n=20)=>Array.from({length:n},(_,j)=>{const a=j*Math.PI*2/n;return [ax,hub+Math.cos(a)*r,z+Math.sin(a)*r];});
+   const inner=circle(u-halfWidth,radius),outer=circle(u+halfWidth,radius);
+   for(let j=0;j<20;j++){const q=(j+1)%20;add([inner[j],inner[q],outer[q],outer[j]],j%2?'#131822':'#202837');}
+   add(inner,'#111621');add(outer,'#111621');
+   const ax=u+side*(halfWidth+.001),base=circle(ax,radius*.82),rim=circle(ax+side*.002,radius*.67);
+   const d=z*cs-(u+side*halfWidth)*sn;
+   add(base,'#a2d2e9',d-.0002);add(rim,'#222e42',d-.0004);
+   const point=(a,r)=>[ax+side*.003,hub+Math.cos(a)*r,z+Math.sin(a)*r];
+   for(let j=0;j<5;j++){const a=j*Math.PI*2/5;add([point(a-.32,radius*.18),point(a-.16,radius*.69),point(a+.17,radius*.69),point(a+.32,radius*.18)],j%2?'#8db8d5':'#d4eff7',d-.0006);}
+   add(circle(ax+side*.004,radius*.22,12),'#d6eaff',d-.0008);
+ }
+
+ const reds=['#b00622','#ed1730','#ff4650','#ffac90','#ff5a54','#f42335','#e61128','#ff4742','#ff8b75','#ff4240','#d40b23','#950620'];
+ for(let k=0;k<rings.length-1;k++)for(let j=0;j<24;j++){
+  let n=(j+1)%24;
+  add([rings[k][j],rings[k][n],rings[k+1][n],rings[k+1][j]],reds[j]||'#68071c',j<12&&k>=3?2.5+k*.01:undefined);
+ }
+ add(rings[0],'#ae001c');
+ const panel=(w,b,t,h,z,y,color,d)=>add([[-w,b,z],[w,b,z],[t,h,y],[-t,h,y]],color,d);
+ panel(.341,.145,.295,.367,.815,.69,'#d6faff',2);
+ panel(.323,.16,.28,.351,.805,.69,'#4396b9',1.99);
+ panel(.31,.182,.28,.348,.8,.69,'#86d7e6',1.98);
+ for(let s of [-1,1]){
+  let u=s*.168;
+  add([[u-.04,.19,.79],[u+.012,.19,.79],[u+.105,.347,.69],[u+.052,.347,.69]],'#bceaf2',1.97);
+ }
+ panel(.35,.16,.34,.16,.29,.8,'#281423',1.6);
+ const oval=(u,h,z,w,r,color,d)=>add(Array.from({length:32},(_,i)=>[u+w*Math.cos(i*Math.PI/16),h+r*Math.sin(i*Math.PI/16),z]),color,d);
+ for(let s of [-1,1]){
+  let u=s*.16;
+  oval(u,.217,.414,.139,.092,'#361923',1.3);
+  oval(u,.216,.414,.129,.085,'#ffdfae',1.29);
+  oval(u,.212,.414,.118,.079,'#bc6a43',1.28);
+  for(let i=-3;i<=3;i++)oval(u+i*.028,.21,.414,.012,.068-i*i*.003,'#ecab72',1.27);
+  oval(s*.382,.19,.736,.045,.026,'#eafcff',1.2);
+  oval(s*.382,.188,.736,.036,.019,'#394b64',1.19);
+ }
+ panel(.36,.156,.34,.175,.24,.344,'#131728',1);
+ panel(.36,.156,.34,.164,.24,.29,'#e0f4ff',.99);
+ panel(.31,.097,.34,.154,0,.24,'#ed1226',.98);
+ panel(.31,.096,.33,.107,0,.038,'#ff7465',.97);
+ panel(.425,-.086,.43,-.038,-.015,-.015,'#33435b',-.6);
+ panel(.429,-.062,.43,-.04,-.016,-.016,'#efffff',-.61);
+ panel(.42,-.083,.425,-.074,-.017,-.017,'#90b9d3',-.62);
+ for(let s of [-1,1]){
+  let u=s*.355;
+  oval(u,.049,0,.082,.071,'#db0b20',-.4);
+  oval(u,.048,-.01,.059,.059,'#ffe8cd',-.41);
+  oval(u,.047,-.012,.051,.052,'#382236',-.42);
+  oval(u,.047,-.014,.044,.045,br?'#ff4524':'#940118',-.43);
+  oval(u,.05,-.016,.033,.032,br?'#fff8bc':'#ff2935',-.44);
+  oval(u,.066,-.017,.022,.008,'#ffb592',-.45);
+  oval(s*.28,-.113,0,.046,.024,'#c7dfec',-.7);
+  oval(s*.28,-.113,0,.036,.017,'#171224',-.71);
+ }
+ panel(.18,.034,.18,.042,-.01,-.01,'#ffdcab',-.8);
+ oval(0,.038,-.012,.033,.024,'#f8ffff',-.81);
+ oval(0,.038,-.014,.022,.016,'#303b55',-.82);
+ panel(.103,-.12,.103,-.035,-.02,-.02,'#ffe057',-.9);
+ faces.sort((a,b)=>b.d-a.d);for(const f of faces){x.beginPath();f.v.forEach((q,i)=>{let p=P(...q);i?x.lineTo(...p):x.moveTo(...p)});x.closePath();x.fillStyle=f.c;x.fill();x.strokeStyle=f.c;x.lineWidth=.0018;x.stroke();}
+ if(!frontView){x.save();const plateOrigin=P(-.095,-.040,-.011);x.transform(cs,sn*.28,0,1,plateOrigin[0],plateOrigin[1]);if(plateImage.complete&&plateImage.naturalWidth)x.drawImage(plateImage,0,0,.19,.075);else{x.fillStyle='#20152b';x.font='bold .033px Arial';x.textAlign='center';x.fillText('Nocturnal',.095,.055,.18);}x.restore();}
+}
 function drawNeonCoupe(x,ang,br,frontView=false){
  const sn=Math.sin(ang),cs=Math.cos(ang),origin=frontView?1.23:0;
  const P=(u,h,z)=>[u*cs+(z-origin)*sn,-h-(z-origin)*cs*.28+u*sn*.28];
@@ -198,7 +271,7 @@ let coupeChaseCache=null;
 function coupeFrame(ang,br,frontView){
  const surface=document.createElement('canvas');surface.width=832;surface.height=576;
  const g=surface.getContext('2d');g.translate(416,400);g.scale(400,400);
- drawNeonCoupe(g,ang,br,frontView);
+ if(frontView)drawNeonCoupe(g,ang,br,true);else drawRoadster(g,ang,br);
  return surface;
 }
 function drawTrafficCar(c,xx,yy,size){
