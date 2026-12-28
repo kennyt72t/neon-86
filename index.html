@@ -155,12 +155,17 @@ function drawRoadster(x,ang,br,frontView=false){
  }
  add(rings[0],'#ae001c');
  const panel=(w,b,t,h,z,y,color,d)=>add([[-w,b,z],[w,b,z],[t,h,y],[-t,h,y]],color,d);
+ const glassStart=faces.length;
  panel(.341,.145,.295,.367,.815,.69,'#d6faff',2);
  panel(.323,.16,.28,.351,.805,.69,'#4396b9',1.99);
  panel(.31,.182,.28,.348,.8,.69,'#86d7e6',1.98);
  for(let s of [-1,1]){
   let u=s*.168;
   add([[u-.04,.19,.79],[u+.012,.19,.79],[u+.105,.347,.69],[u+.052,.347,.69]],'#bceaf2',1.97);
+ }
+ for(const face of faces.slice(glassStart))for(const point of face.v){
+   point[1]=.145+(point[1]-.145)*.5;
+   point[2]=.815+(point[2]-.815)*.5;
  }
  panel(.35,.16,.34,.16,.29,.8,'#281423',1.6);
  const oval=(u,h,z,w,r,color,d)=>add(Array.from({length:32},(_,i)=>[u+w*Math.cos(i*Math.PI/16),h+r*Math.sin(i*Math.PI/16),z]),color,d);
@@ -198,13 +203,15 @@ function drawRoadster(x,ang,br,frontView=false){
  faces.sort((a,b)=>b.d-a.d);for(const f of faces){x.beginPath();f.v.forEach((q,i)=>{let p=P(...q);i?x.lineTo(...p):x.moveTo(...p)});x.closePath();x.fillStyle=f.c;x.fill();x.strokeStyle=f.c;x.lineWidth=.0018;x.stroke();}
  if(!frontView){x.save();const plateOrigin=P(-.095,-.040,-.011);x.transform(cs,sn*.28,0,1,plateOrigin[0],plateOrigin[1]);if(plateImage.complete&&plateImage.naturalWidth)x.drawImage(plateImage,0,0,.19,.075);else{x.fillStyle='#20152b';x.font='bold .033px Arial';x.textAlign='center';x.fillText('Nocturnal',.095,.055,.18);}x.restore();}
 }
-function drawNeonCoupe(x,ang,br,frontView=false){
+function drawNeonCoupe(x,ang,br,frontView=false,paint='#3d8ee8'){
+ const style=trafficColors.indexOf(paint);
+ const rgb=[1,3,5].map(i=>parseInt(paint.slice(i,i+2),16));
  const sn=Math.sin(ang),cs=Math.cos(ang),origin=frontView?1.23:0;
  const P=(u,h,z)=>[u*cs+(z-origin)*sn,-h-(z-origin)*cs*.28+u*sn*.28];
  const faces=[];
  function add(v,c,d){faces.push({v,c,d:d??v.reduce((a,q)=>a+q[2]*cs-q[0]*sn,0)/v.length});}
  function ring(z,w,h,b){const mid=(h+b)/2,ry=(h-b)/2;return Array.from({length:24},(_,j)=>{const t=j*Math.PI/12;return [w*Math.sign(Math.cos(t))*Math.pow(Math.abs(Math.cos(t)),.48),mid+ry*Math.sign(Math.sin(t))*Math.pow(Math.abs(Math.sin(t)),.65),z];});}
- function shade(j,n){const l=(Math.sin((j+.5)*2*Math.PI/n)+1)/2;return `rgb(${Math.round(5+19*l)},${Math.round(62+115*l)},${Math.round(125+104*l)})`;}
+ function shade(j,n){const l=(1+Math.sin((j+.5)*2*Math.PI/n))/2;return 'rgb('+rgb.map(v=>Math.round(v*(.36+.64*l))).join(',')+')';}
  const rings=[ring(0,.43,.095,-.10),ring(.035,.47,.125,-.12),ring(.10,.49,.15,-.12),ring(.22,.49,.16,-.115),ring(.35,.47,.16,-.10),ring(.60,.45,.15,-.10),ring(.83,.43,.12,-.10),ring(1.05,.39,.075,-.085),ring(1.15,.36,.055,-.07),ring(1.23,.30,.025,-.045)];
  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
  // Clip livery polygons to the actual body panels so every graphic rotates with the car.
@@ -232,6 +239,15 @@ function drawNeonCoupe(x,ang,br,frontView=false){
    for(let j=0;j<5;j++){const a=j*Math.PI*2/5;add([point(a-.32,radius*.18),point(a-.16,radius*.69),point(a+.17,radius*.69),point(a+.32,radius*.18)],j%2?'#8db8d5':'#d4eff7',d-.0006);}
    add(circle(ax+side*.004,radius*.22,12),'#d6eaff',d-.0008);
  }
+ if(style!==1){
+   decals.length=0;
+   const stripe=(a,b,color)=>decals.push([[[5,a],[9,a],[9,b],[5,b]],color]);
+   if(style===0||style===3||style===5){
+     const ink=style===0?'#171923':'#fff8da';
+     stripe(4.5,5.6,ink);stripe(6.4,7.5,ink);
+   }else if(style===2){stripe(4,5,'#1759bf');stripe(5,6,'#ef2940')}
+   else if(style===4)stripe(4.8,7.2,'#31ffdf');
+ }
  for(let k=0;k<rings.length-1;k++)for(let j=0;j<24;j++){
    const q=(j+1)%24,v=[rings[k][j],rings[k][q],rings[k+1][q],rings[k+1][j]],d=v.reduce((a,p)=>a+p[2]*cs-p[0]*sn,0)/4;
    add(v,shade(j,24),d);
@@ -239,15 +255,15 @@ function drawNeonCoupe(x,ang,br,frontView=false){
      add(p.map(([a,b])=>mix(mix(v[0],v[1],b-j),mix(v[3],v[2],b-j),a-k)),color,d-.0003);
    }
  }
- add(rings[0],'#087abb');add(rings.at(-1),'#089ed9');
+ add(rings[0],'#087abb');add(rings.at(-1),paint);
  // Low swept blue roof and dark, blue-tinted panoramic glass.
- const cabin=[[.20,.32,.15],[.29,.30,.235],[.43,.245,.315],[.51,.23,.33],[.60,.225,.325],[.68,.24,.29],[.77,.27,.205],[.83,.29,.14]].map(([z,w,h])=>Array.from({length:13},(_,j)=>{const t=j*Math.PI/12;return [w*Math.cos(t),.135+(h-.135)*Math.sin(t),z];}));
+ const cabin=[[.20,.32,.15],[.29,.30,.235],[.43,.245,.315],[.51,.23,.33],[.60,.225,.325],[.68,.24,.29],[.77,.27,.205],[.83,.29,.14]].map(([z,w,h])=>Array.from({length:13},(_,j)=>{const t=j*Math.PI/12;return [w*Math.cos(t),.135+(h-.135)*[.83,1,1.28,1.14,.88,1,1.32][style]*Math.sin(t),z];}));
  for(let k=0;k<cabin.length-1;k++)for(let j=0;j<12;j++){const roof=k>=2&&k<=4&&j>=3&&j<=8,trim=j===0||j===11;const c=roof?shade(j,24):trim?'#0a405d':`rgb(${17+j%3*5},${64+j%3*9},${96+j%3*12})`;add([cabin[k][j],cabin[k][j+1],cabin[k+1][j+1],cabin[k+1][j]],c);}
  // Gold wing with orange supports and tall yellow end plates.
  function block(l,r,b,h,z0,z1){const v=[[l,b,z0],[r,b,z0],[r,h,z0],[l,h,z0],[l,b,z1],[r,b,z1],[r,h,z1],[l,h,z1]];for(const [ids,c] of [[[0,1,2,3],'#ffad19'],[[4,5,6,7],'#ffd42b'],[[0,4,7,3],'#e67716'],[[1,5,6,2],'#e67716'],[[3,2,6,7],'#fff28a'],[[0,1,5,4],'#bd6119']])add(ids.map(i=>v[i]),c);}
- for(const u of [-.29,.29])block(u-.028,u+.028,.12,.278,.075,.145);
+ if(style===1||style===4){for(const u of [-.29,.29])block(u-.028,u+.028,.12,.278,.075,.145);
  block(-.46,.46,.265,.302,.025,.19);
- for(const u of [-.47,.44])block(u,u+.03,.242,.34,.015,.21);
+ for(const u of [-.47,.44])block(u,u+.03,.242,.34,.015,.21);}
  const rect=(l,r,b,h,z,c,d)=>add([[l,b,z],[r,b,z],[r,h,z],[l,h,z]],c,d);
  // Rear bumper, working brake lamps, gold racing accents and original plate.
  rect(-.40,.40,-.055,.060,-.004,'#10263e');
@@ -268,15 +284,16 @@ function drawNeonCoupe(x,ang,br,frontView=false){
 // are cached individually; the chase view retains just its most recent frame.
 const coupeTrafficCache=new Map();
 let coupeChaseCache=null;
-function coupeFrame(ang,br,frontView){
+function coupeFrame(ang,br,frontView,paint){
  const surface=document.createElement('canvas');surface.width=832;surface.height=576;
  const g=surface.getContext('2d');g.translate(416,400);g.scale(400,400);
- if(frontView)drawNeonCoupe(g,ang,br,true);else drawRoadster(g,ang,br);
+ if(frontView)drawNeonCoupe(g,ang,br,true,paint);else drawRoadster(g,ang,br);
  return surface;
 }
 function drawTrafficCar(c,xx,yy,size){
- if(!coupeTrafficCache.has(c.kind))coupeTrafficCache.set(c.kind,coupeFrame(Math.PI+(c.kind-1)*.12,false,true));
- x.drawImage(coupeTrafficCache.get(c.kind),xx-size*1.04,yy-size,2.08*size,1.44*size);
+ const key=c.kind+c.color;
+ if(!coupeTrafficCache.has(key))coupeTrafficCache.set(key,coupeFrame(Math.PI+(c.kind-1)*.12,false,true,c.color));
+ x.drawImage(coupeTrafficCache.get(key),xx-size*1.04,yy-size,2.08*size,1.44*size);
 }
 function drawChaseCoupe(x,ang,br){
  // Quantize at sub-pixel angular increments; the wheel and body remain rigid.
