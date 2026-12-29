@@ -136,10 +136,11 @@ function drawRoadster(x,ang,br,frontView=false,roll=0){
  function ring(z,w,h,b){const mid=(h+b)/2,ry=(h-b)/2;return Array.from({length:24},(_,j)=>{const t=j*Math.PI/12;return [w*Math.sign(Math.cos(t))*Math.pow(Math.abs(Math.cos(t)),.48),mid+ry*Math.sign(Math.sin(t))*Math.pow(Math.abs(Math.sin(t)),.65),z];});}
  const rings=[ring(0,.43,.095,-.10),ring(.035,.47,.125,-.12),ring(.10,.49,.15,-.12),ring(.22,.49,.16,-.115),ring(.35,.47,.16,-.10),ring(.60,.45,.15,-.10),ring(.83,.43,.12,-.10),ring(1.05,.39,.075,-.085),ring(1.15,.36,.055,-.07),ring(1.23,.30,.025,-.045)];
  // Cast the shadow on the same ground plane as the tire contact patches.
- x.fillStyle='#090510aa';x.beginPath();for(let j=0;j<=40;j++){const a=j*Math.PI/20,p=P(Math.cos(a)*.55,-.175,.605+Math.sin(a)*.66);j?x.lineTo(...p):x.moveTo(...p);}x.closePath();x.fill();
+ x.fillStyle='#090510aa';x.beginPath();for(let j=0;j<=40;j++){const a=j*Math.PI/20,p=P(Math.cos(a)*.58,-.175,.605+Math.sin(a)*.66);j?x.lineTo(...p):x.moveTo(...p);}x.closePath();x.fill();
  // Dark rubber, alloy rim, five sculpted spokes and center cap on the outside of each tire.
- for(const u of [-.40,.40])for(const z of [.30,.91]){
-   const front=z>.5,radius=front?.105:.13,halfWidth=front?.055:.075,hub=-.175+radius,side=Math.sign(u);
+ // Drag-style staggered wheels: visibly wider, taller tires on the rear axle (z near 0).
+ for(const side of [-1,1])for(const z of [.22,.91]){
+   const front=z>.5,radius=front?.09:.155,halfWidth=front?.048:.105,hub=-.175+radius,u=side*(front?.385:.435);
    const circle=(ax,r,n=20)=>Array.from({length:n},(_,j)=>{const a=j*Math.PI*2/n+roll;return [ax,hub+Math.cos(a)*r,z+Math.sin(a)*r];});
    const inner=circle(u-halfWidth,radius),outer=circle(u+halfWidth,radius);
    for(let j=0;j<20;j++){const q=(j+1)%20;add([inner[j],inner[q],outer[q],outer[j]],j%2?'#111722':'#303946');}
